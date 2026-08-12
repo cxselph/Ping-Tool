@@ -1,0 +1,11 @@
+# Build output & signing key (never commit the private .pem)
+build/
+*.crx
+*.pem
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
