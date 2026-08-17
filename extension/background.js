@@ -126,7 +126,7 @@ function onNativeMessage(msg) {
     case "scan_progress":
       state.scanProgress = { done: msg.done, total: msg.total };
       if (msg.up) {
-        state.scanResults.push({ ip: msg.ip, up: true, time: msg.time });
+        state.scanResults.push({ ip: msg.ip, up: true, time: msg.time, host: msg.host || null });
         state.scanResults.sort(byIp);
       }
       broadcast({ type: "scan_progress", progress: state.scanProgress, results: state.scanResults });

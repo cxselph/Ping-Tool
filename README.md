@@ -26,8 +26,10 @@ ping most.
   if you close the popup (it lives in the extension's service worker).
 - **Live stats** — packets sent/received, loss %, and last / min / avg / max RTT.
 - **Subnet scanning** in CIDR notation (`/24`, `/23`, `/22`, … up to **8192
-  hosts**), up to 64 pings in parallel, with responding hosts and latency listed
-  as they're found. **Export CSV** of the results.
+  hosts**), up to 64 pings in parallel. Responding hosts are listed with latency
+  and **hostname** (reverse DNS, when available) as they're found; each row has a
+  one-click ping and a **+** to save it as a device preset. **Export CSV** of the
+  results.
 - **Presets, organized by location:**
   - **Subnets** — a 1–3 octet prefix (`10.30`) or a full CIDR (`10.30.8.0/21`);
     each card has **P** (fill the ping box) and **S** (fill the scan box).

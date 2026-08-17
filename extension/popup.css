@@ -138,9 +138,11 @@ button.addpreset:hover { background: var(--primary); border-color: var(--primary
 /* ===== Scan results ===== */
 .scan-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 160px; overflow-y: auto; }
 .scan-list li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--border); font-family: monospace; }
-.scan-list li .sip { flex: 1; }
-.scan-list li .stime { color: var(--muted); }
-.scan-list li button { padding: 1px 7px; font-size: 11px; }
+.scan-list li .sip { flex: 0 0 auto; min-width: 96px; }
+.scan-list li .shost { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.scan-list li .stime { color: var(--muted); flex: 0 0 auto; }
+.scan-list li button { padding: 1px 7px; font-size: 11px; flex: 0 0 auto; }
+.scan-list li .sadd { font-weight: 700; }
 
 /* ===== Presets panel ===== */
 .loc-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }

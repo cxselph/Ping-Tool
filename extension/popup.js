@@ -524,6 +524,18 @@ async function pingDevice(ip) {
   await startPing();
 }
 
+// Add a scanned host to the device presets, pre-filling its hostname as the label.
+function addScanResultAsDevice(ip, host) {
+  if (!locations.length) return alert("Create a location first (gear icon, top right).");
+  cancelDeviceEdit();
+  switchTab("devices");
+  $("deviceIp").value = ip;
+  $("deviceLabel").value = host || ip;
+  $("deviceLoc").value = defaultFormLoc();
+  $("deviceLabel").focus();
+  $("deviceLabel").select();
+}
+
 // ---------------------------------------------------------------------------
 // Preset add / edit
 // ---------------------------------------------------------------------------
@@ -643,10 +655,18 @@ function renderScan(progress, results) {
   }
   lastScanResults.forEach((r) => {
     const li = document.createElement("li");
-    li.innerHTML = `<span class="sip"></span><span class="stime"></span><button class="ghost">ping</button>`;
+    li.innerHTML =
+      `<span class="sip"></span>` +
+      `<span class="shost muted"></span>` +
+      `<span class="stime"></span>` +
+      `<button class="ghost sping">ping</button>` +
+      `<button class="ghost sadd" title="Save as device preset">+</button>`;
     li.querySelector(".sip").textContent = r.ip;
+    li.querySelector(".shost").textContent = r.host || "";
+    if (r.host) li.querySelector(".shost").title = r.host;
     li.querySelector(".stime").textContent = r.time != null ? `${r.time} ms` : "up";
-    li.querySelector("button").addEventListener("click", () => pingDevice(r.ip));
+    li.querySelector(".sping").addEventListener("click", () => pingDevice(r.ip));
+    li.querySelector(".sadd").addEventListener("click", () => addScanResultAsDevice(r.ip, r.host));
     ul.appendChild(li);
   });
 }
@@ -733,8 +753,9 @@ function addScanAsPreset() {
 
 function exportScanCsv() {
   if (!lastScanResults.length) return;
-  const header = "ip,status,latency_ms";
-  const rows = lastScanResults.map((r) => `${r.ip},up,${r.time != null ? r.time : ""}`);
+  const header = "ip,hostname,status,latency_ms";
+  const csvSafe = (s) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+  const rows = lastScanResults.map((r) => `${r.ip},${csvSafe(r.host || "")},up,${r.time != null ? r.time : ""}`);
   const csv = header + "\n" + rows.join("\n") + "\n";
   const blob = new Blob([csv], { type: "text/csv" });
   const url = URL.createObjectURL(blob);

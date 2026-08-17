@@ -24,7 +24,11 @@ import threading
 import subprocess
 import signal
 import ipaddress
+import socket
 from concurrent.futures import ThreadPoolExecutor
+
+# Bound DNS waits so hosts without a PTR record don't stall a scan for long.
+socket.setdefaulttimeout(2)
 
 # Hard ceiling on hosts per scan, so a stray /8 can't spawn millions of pings.
 MAX_SCAN_HOSTS = 8192
@@ -164,9 +168,20 @@ def stop_scan():
     _scan_cancel.set()
 
 
+def reverse_dns(ip):
+    """Best-effort PTR lookup; returns a hostname or None."""
+    try:
+        name = socket.gethostbyaddr(ip)[0]
+        if name and name != ip:
+            return name.rstrip(".")
+    except Exception:
+        pass
+    return None
+
+
 def _ping_one(ip, timeout_ms):
     if _scan_cancel.is_set():
-        return ip, False, None
+        return ip, False, None, None
     try:
         # macOS ping: -c count, -W wait-for-reply in ms, -n numeric, -t TTL(unused)
         result = subprocess.run(
@@ -178,9 +193,11 @@ def _ping_one(ip, timeout_ms):
             timeout=(timeout_ms / 1000.0) + 2,
         )
         up = result.returncode == 0
-        return ip, up, parse_time(result.stdout) if up else None
     except Exception:
-        return ip, False, None
+        return ip, False, None, None
+    if not up:
+        return ip, False, None, None
+    return ip, True, parse_time(result.stdout), reverse_dns(ip)
 
 
 def expand_cidr(cidr):
@@ -227,7 +244,7 @@ def run_scan(cidr, timeout_ms):
             futures = {pool.submit(_ping_one, ip, timeout_ms): ip for ip in ips}
             for fut in as_completed(futures):
                 done += 1
-                ip, up, t = fut.result()
+                ip, up, t, host = fut.result()
                 send_message({
                     "type": "scan_progress",
                     "done": done,
@@ -235,6 +252,7 @@ def run_scan(cidr, timeout_ms):
                     "ip": ip,
                     "up": up,
                     "time": t,
+                    "host": host,
                 })
                 if _scan_cancel.is_set():
                     break
@@ -273,8 +291,8 @@ def ping_once(ip, timeout_ms=1000):
     if not valid_ipv4(ip):
         send_message({"type": "error", "context": "ping_once", "message": f"Invalid IP address: {ip}"})
         return
-    ip, up, t = _ping_one(ip, timeout_ms)
-    send_message({"type": "ping_once_result", "ip": ip, "up": up, "time": t})
+    ip, up, t, host = _ping_one(ip, timeout_ms)
+    send_message({"type": "ping_once_result", "ip": ip, "up": up, "time": t, "host": host})
 
 
 # ---------------------------------------------------------------------------
