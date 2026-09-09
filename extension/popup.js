@@ -630,7 +630,10 @@ function renderStats(stats) {
     `<span class="stat">min/avg/max <b>${fmt(stats.min)}/${fmt(stats.avg)}/${fmt(stats.max)}</b></span>`;
 }
 
+let pingRunning = false;
+
 function setPingRunning(running, target) {
+  pingRunning = running;
   $("startBtn").disabled = running;
   $("stopBtn").disabled = !running;
   $("pingDot").classList.toggle("live", running);
@@ -824,6 +827,9 @@ chrome.runtime.onMessage.addListener((msg) => {
 function applyState(s) {
   setHelperBadge(s);
   setPingRunning(s.pinging, s.target);
+  // Restore the last-used ping target into the box (e.g. after reopening the
+  // popup) without clobbering anything the user has already typed in.
+  if (s.target && !$("pingIp").value) $("pingIp").value = s.target;
   renderLog(s.log);
   renderStats(s.stats);
   setScanRunning(s.scanning);
@@ -837,7 +843,10 @@ function applyState(s) {
 function init() {
   $("startBtn").addEventListener("click", startPing);
   $("stopBtn").addEventListener("click", () => send({ cmd: "stopPing" }));
-  $("clearBtn").addEventListener("click", () => send({ cmd: "clearLog" }));
+  $("clearBtn").addEventListener("click", () => {
+    send({ cmd: "clearLog" });
+    if (!pingRunning) $("pingIp").value = "";
+  });
   $("pingIp").addEventListener("keydown", (e) => { if (e.key === "Enter") startPing(); });
   $("pingAddPreset").addEventListener("click", addPingAsPreset);
   $("scanAddPreset").addEventListener("click", addScanAsPreset);

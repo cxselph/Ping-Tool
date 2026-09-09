@@ -17,6 +17,12 @@ const state = {
   scanResults: [],    // [{ip, up, time}]
 };
 
+// Restore the last-used ping target so it survives service-worker restarts
+// (the popup itself resets on close, so this is what makes it "stick").
+chrome.storage.local.get("lastTarget", (data) => {
+  if (data && data.lastTarget) state.target = data.lastTarget;
+});
+
 function emptyStats() {
   return { tx: 0, rx: 0, loss: 0, min: null, avg: null, max: null, last: null };
 }
@@ -181,6 +187,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       state.log = [];
       state.stats = emptyStats();
       state.target = msg.ip;
+      chrome.storage.local.set({ lastTarget: msg.ip });
       postToHost({ cmd: "ping_start", ip: msg.ip });
       sendResponse({ ok: true });
       break;
@@ -191,6 +198,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     case "clearLog":
       state.log = [];
       state.stats = emptyStats();
+      if (!state.pinging) {
+        state.target = null;
+        chrome.storage.local.remove("lastTarget");
+      }
       broadcast({ type: "state", state: snapshot() });
       sendResponse({ ok: true });
       break;
