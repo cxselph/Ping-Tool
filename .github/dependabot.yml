@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # GitHub Actions used by CI (pinned by commit SHA). Proposed as PRs only; never auto-merged.
+  # The cooldown holds a new release back 14 days; majors get their own deliberate PR.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 14
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
